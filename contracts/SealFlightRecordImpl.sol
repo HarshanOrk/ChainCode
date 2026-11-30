@@ -3,8 +3,8 @@ pragma solidity ^0.8.20;
 
 contract SealFlightRecordImpl{
     
-    address public Owner;
-    bool public Initialized; 
+    // @Note: EIP-1967 admin slot, written by the proxy constructor. Must match ADMIN_SLOT in the proxy.
+    bytes32 private constant ADMIN_SLOT = 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103;
     uint256 public constant MAX_READ_REPORT = 10;
     
     // @Note: Flight Purpose
@@ -51,21 +51,23 @@ contract SealFlightRecordImpl{
 
     mapping(string PilotId => FlightRecord[]) internal flightRec;
 
-    modifier notInitialized(){
-        require(!Initialized, "Initialized");
+    modifier onlyAdmin(){
+        require(msg.sender == Admin(), "Not admin");
         _;
-    }  
+    }
 
-    // @Note: Used to set Owner and Initialized state 
-    function Initialize()external notInitialized{
-        Initialized = true;
-        Owner = msg.sender;
+    // @Note: Reads the admin from the caller's storage. Through the proxy (delegatecall).
+    // @Return: Admin address
+    function Admin() public view returns(address admin){
+        assembly{
+            admin := sload(ADMIN_SLOT)
+        }
     }
 
     // @Note: Used to store flightRecord
     // @Return: Return implementation version 
     function getVersion() external pure returns(string memory){
-        return "SealFlightRecord v1";
+        return "SealFlightRecord v2";
     }
 
     // @Note: Used to store flightRecord
@@ -91,7 +93,7 @@ contract SealFlightRecordImpl{
     // @Note: Used to read flightRecord
     // @Return: 10 Flight Records of the pilot
     function ReadFlightRecords(string memory _pilotId) external view returns(FlightRecord[] memory _flightRecord){
-        require(flightRec[_pilotId].length < MAX_READ_REPORT, "Read records exceeds 10");
+        require(flightRec[_pilotId].length <= MAX_READ_REPORT, "Read records exceeds 10");
         return  flightRec[_pilotId];
     }
 

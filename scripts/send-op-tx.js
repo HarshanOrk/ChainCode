@@ -11,7 +11,7 @@ console.log("Deploying SealFlightRecord on the OP chain type");
 const { proxy, sealFlightRecord } = await ignition.deploy(SealFlightRecordModule);
 console.log("Proxy deployed at", await proxy.getAddress());
 console.log("Version:", await sealFlightRecord.getVersion());
-console.log("Owner:", await sealFlightRecord.Owner());
+console.log("Admin:", await sealFlightRecord.Admin());
 
 const record = {
   PilotId: "RP-IND-000123",
